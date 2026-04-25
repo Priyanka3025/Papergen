@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PaperGen — CBSE exam paper generator</title>
+    <meta name="description" content="Generate CBSE board pattern exam papers with case-based questions in Indian context.">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.8.2/docx.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <style>
+        :root {
+            --bg: #FAF9F7;
+            --bg-paper: #FFFFFF;
+            --bg-subtle: #F5F4F1;
+            --ink: #1A1A1A;
+            --ink-soft: #3D3D3D;
+            --ink-muted: #6B6B6B;
+            --ink-light: #9A9A9A;
+            --accent: #D4A574;
+            --accent-hover: #C49560;
+            --accent-soft: #F5EDE0;
+            --border: #E8E6E1;
+            --border-soft: #EFEDE8;
+            --success: #2D8659;
+            --error: #B33434;
+            --error-bg: #FAEBEB;
+            --case: #4ECDC4;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-paper: Georgia, 'Times New Roman', serif;
+            --radius: 10px;
+            --radius-lg: 14px;
+            --shadow-sm: 0 1px 3px rgba(26, 26, 26, 0.06);
+            --shadow-md: 0 4px 12px rgba(26, 26, 26, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--ink);
+            font-size: 15px;
+            line-height: 1.55;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+        }
+
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(250, 249, 247, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .nav-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--ink);
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: -0.015em;
+        }
+        .logo-mark {
+            width: 24px;
+            height: 24px;
+            background: var(--ink);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .logo-mark svg {
+            width: 12px;
+            height: 12px;
+            stroke: var(--bg);
+            stroke-width: 2;
+            fill: none;
+        }
+        .nav-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--ink-muted);
+        }
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+        }
+
+        .hero {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 80px 32px 48px;
+        }
+        .hero-eyebrow {
+            display: inline-block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-muted);
+            margin-bottom: 24px;
+        }
+        .hero-eyebrow-dot {
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            background: var(--accent);
+            border-radius: 50%;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        .hero-title {
+            font-weight: 600;
+            font-size: clamp(36px, 5vw, 56px);
+            line-height: 1.05;
+            letter-spacing: -0.035em;
+            color: var(--ink);
+            margin-bottom: 20px;
+            max-width: 880px;
+        }
+        .hero-title-accent {
+            color: var(--ink-muted);
+            font-weight: 400;
+        }
+        .hero-subtitle {
+            max-width: 600px;
+            font-size: 17px;
+            line-height: 1.5;
+            color: var(--ink-soft);
+        }
+
+        /* Info cards showing CBSE pattern */
+        .pattern-preview {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px 56px;
+        }
+        .pattern-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+        }
+        .pattern-card {
+            background: var(--bg-paper);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+        .pattern-card:hover {
+            border-color: var(--ink-light);
+            transform: translateY(-2px);
+        }
+        .pattern-letter {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 700;
+            font-size: 12px;
+            margin-bottom: 8px;
+            background: var(--ink);
+        }
+        .pattern-card:nth-child(4) .pattern-letter { background: var(--case); }
+        .pattern-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 2px;
+        }
+        .pattern-marks {
+            font-size: 11px;
+            color: var(--ink-muted);
+        }
+
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 32px 80px;
+        }
+        .form-wrapper {
+            background: var(--bg-paper);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+        .section {
+            padding: 36px 44px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .section:last-of-type { border-bottom: none; }
+        .section-header { margin-bottom: 24px; }
+        .section-title {
+            font-size: 19px;
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .section-optional {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--ink-muted);
+            background: var(--bg-subtle);
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        .section-subtitle {
+            font-size: 14px;
+            color: var(--ink-muted);
+        }
+
+        .field-group { display: grid; gap: 20px; }
+        .field-group.two-col { grid-template-columns: 1fr 1fr; gap: 20px; }
+        .field-group.three-col { grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+        .field { display: flex; flex-direction: column; gap: 8px; }
+        .field-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink);
+        }
+        .field-input,
+        .field-select,
+        .field-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-paper);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-family: var(--font);
+            font-size: 14px;
+            color: var(--ink);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .field-input:hover, .field-select:hover, .field-textarea:hover {
+            border-color: var(--ink-light);
+        }
+        .field-input:focus, .field-select:focus, .field-textarea:focus {
+            outline: none;
+            border-color: var(--ink);
+            box-shadow: 0 0 0 3px rgba(26, 26, 26, 0.06);
+        }
+        .field-textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+        .field-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5L5 6.5L8 3.5' stroke='%236B6B6B' stroke-width='1.25' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+            cursor: pointer;
+        }
+
+        /* Multi-select chapter pills */
+        .chapter-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-paper);
+        }
+        .chapter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 100px;
+            font-size: 13px;
+            color: var(--ink-soft);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .chapter-pill:hover {
+            border-color: var(--ink-light);
+            background: var(--bg-paper);
+        }
+        .chapter-pill.selected {
+            background: var(--ink);
+            color: white;
+            border-color: var(--ink);
+        }
+        .chapter-pill-count {
+            font-size: 12px;
+            color: var(--ink-muted);
+            font-style: italic;
+            padding: 6px 0;
+        }
+
+        .generate-section {
+            padding: 24px 44px;
+            background: var(--bg-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            border-top: 1px solid var(--border-soft);
+        }
+        .generate-meta {
+            font-size: 13px;
+            color: var(--ink-muted);
+        }
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 20px;
+            background: var(--ink);
+            color: var(--bg-paper);
+            border: none;
+            border-radius: var(--radius);
+            font-family: var(--font);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+            letter-spacing: -0.005em;
+        }
+        .btn-primary:hover { background: #000; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        .btn-primary:disabled { background: var(--ink-light); cursor: not-allowed; transform: none; }
+        .btn-primary svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
+
+        .loading {
+            display: none;
+            padding: 48px 44px;
+            text-align: center;
+        }
+        .loading.active { display: block; }
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2.5px solid var(--border);
+            border-top-color: var(--ink);
+            border-radius: 50%;
+            margin: 0 auto 18px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-size: 16px; color: var(--ink); font-weight: 500; margin-bottom: 6px; }
+        .loading-hint { font-size: 13px; color: var(--ink-muted); }
+
+        .error {
+            display: none;
+            margin: 0 44px 24px;
+            padding: 12px 14px;
+            background: var(--error-bg);
+            border: 1px solid rgba(179, 52, 52, 0.2);
+            border-radius: var(--radius);
+            color: var(--error);
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .error.active { display: block; }
+
+        /* Paper Display */
+        .paper-display {
+            display: none;
+            margin-top: 48px;
+        }
+        .paper-display.active { display: block; }
+
+        .paper-toolbar {
+            background: var(--bg-paper);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .paper-toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--ink-muted);
+        }
+        .toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: var(--font);
+            font-size: 13px;
+            color: var(--ink);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .toggle-btn:hover { border-color: var(--ink); background: var(--bg-paper); }
+        .toggle-btn.active { background: var(--ink); color: white; border-color: var(--ink); }
+        .export-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            background: var(--bg-paper);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: var(--font);
+            font-size: 13px;
+            color: var(--ink);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn-secondary:hover { border-color: var(--ink); background: var(--bg-subtle); }
+        .btn-secondary svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 1.75; fill: none; }
+
+        /* Paper document styling */
+        .paper-document {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 56px 64px;
+            font-family: var(--font-paper);
+            color: #111;
+            line-height: 1.65;
+            font-size: 14px;
+        }
+
+        .paper-header {
+            text-align: center;
+            border-bottom: 2px solid #111;
+            padding-bottom: 20px;
+            margin-bottom: 28px;
+        }
+        .paper-school {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+        .paper-exam-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #333;
+        }
+        .paper-meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: 10px;
+        }
+        .paper-meta-left, .paper-meta-right {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .paper-meta-right { text-align: right; }
+
+        .paper-instructions {
+            background: #FAF9F6;
+            border: 1px solid #E8E6E1;
+            padding: 16px 20px;
+            border-radius: 6px;
+            margin-bottom: 28px;
+        }
+        .paper-instructions-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        .paper-instructions ol {
+            margin-left: 20px;
+            font-size: 13px;
+            line-height: 1.65;
+            color: #444;
+        }
+        .paper-instructions li { margin-bottom: 4px; }
+
+        .paper-section {
+            margin-bottom: 32px;
+        }
+        .paper-section-header {
+            text-align: center;
+            margin: 32px 0 20px;
+            padding: 12px 0;
+            border-top: 1px solid #999;
+            border-bottom: 1px solid #999;
+        }
+        .paper-section-title {
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 4px;
+        }
+        .paper-section-instruction {
+            font-size: 12px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .paper-question {
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+        .paper-question-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+        .paper-question-text {
+            font-size: 14px;
+            color: #111;
+            flex: 1;
+        }
+        .paper-question-marks {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            white-space: nowrap;
+            font-style: italic;
+        }
+        .paper-options {
+            margin-top: 8px;
+            padding-left: 24px;
+        }
+        .paper-options > div {
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        .paper-or {
+            text-align: center;
+            font-weight: 700;
+            margin: 12px 0;
+            font-size: 13px;
+            letter-spacing: 0.1em;
+        }
+        .paper-case-passage {
+            background: #F9F7F3;
+            border-left: 3px solid #999;
+            padding: 14px 18px;
+            margin: 10px 0 14px;
+            font-style: italic;
+            font-size: 13.5px;
+            line-height: 1.7;
+            color: #222;
+        }
+        .paper-sub-questions {
+            padding-left: 18px;
+        }
+        .paper-sub-question {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .paper-sub-label {
+            font-weight: 600;
+            min-width: 24px;
+        }
+        .paper-end {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #111;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            font-size: 14px;
+        }
+
+        /* Answer key */
+        .answer-key {
+            display: none;
+            margin-top: 24px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 56px 64px;
+            font-family: var(--font-paper);
+            page-break-before: always;
+        }
+        .answer-key.visible { display: block; }
+        .answer-key-header {
+            text-align: center;
+            border-bottom: 2px solid #111;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        .answer-key-title {
+            font-size: 20px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .answer-key-subtitle {
+            font-size: 13px;
+            color: #666;
+            margin-top: 6px;
+        }
+        .answer-item {
+            margin-bottom: 14px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #E0DED8;
+        }
+        .answer-num {
+            font-weight: 700;
+            color: #111;
+            margin-right: 8px;
+        }
+        .answer-text {
+            color: #333;
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 900px) {
+            .nav-inner { padding: 14px 20px; }
+            .nav-status { display: none; }
+            .hero { padding: 56px 20px 32px; }
+            .pattern-preview { padding: 0 20px 40px; }
+            .pattern-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+            .pattern-card { padding: 12px 6px; }
+            .pattern-letter { width: 24px; height: 24px; font-size: 11px; }
+            .pattern-name { font-size: 11px; }
+            .pattern-marks { font-size: 10px; }
+            .main { padding: 0 20px 48px; }
+            .section { padding: 28px 24px; }
+            .field-group.two-col, .field-group.three-col { grid-template-columns: 1fr; }
+            .generate-section { padding: 20px 24px; flex-direction: column; align-items: stretch; }
+            .btn-primary { justify-content: center; }
+            .paper-document, .answer-key { padding: 32px 20px; }
+            .paper-toolbar { flex-direction: column; align-items: stretch; }
+        }
+
+        @media print {
+            .nav, .hero, .pattern-preview, .form-wrapper, .paper-toolbar, .footer { display: none !important; }
+            .paper-display { margin-top: 0 !important; }
+            body { background: white; }
+            .paper-document, .answer-key {
+                border: none !important;
+                padding: 20px !important;
+                box-shadow: none !important;
+            }
+            .answer-key { page-break-before: always; }
+        }
+
+        .footer {
+            max-width: 1200px;
+            margin: 60px auto 0;
+            padding: 32px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--ink-muted);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .footer a { color: var(--ink); text-decoration: none; font-weight: 500; }
+        .footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="nav-inner">
+            <a href="#" class="logo">
+                <div class="logo-mark">
+                    <svg viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z M10 2v3h3 M6 8h5 M6 11h4"/></svg>
+                </div>
+                PaperGen
+            </a>
+            <div class="nav-status">
+                <span class="status-dot"></span>
+                All systems operational
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot"></span>
+            CBSE & ICSE board pattern exam paper generator
+        </div>
+        <h1 class="hero-title">
+            Full exam papers <span class="hero-title-accent">in minutes, not weeks.</span>
+        </h1>
+        <p class="hero-subtitle">
+            Generate board-pattern question papers with pure case-based questions, Indian context, and automatically balanced marks distribution. Answer key included.
+        </p>
+    </section>
+
+    <section class="pattern-preview">
+        <div class="pattern-grid">
+            <div class="pattern-card">
+                <div class="pattern-letter">A</div>
+                <div class="pattern-name">MCQs</div>
+                <div class="pattern-marks">1 mark each</div>
+            </div>
+            <div class="pattern-card">
+                <div class="pattern-letter">B</div>
+                <div class="pattern-name">Short</div>
+                <div class="pattern-marks">2 marks</div>
+            </div>
+            <div class="pattern-card">
+                <div class="pattern-letter">C</div>
+                <div class="pattern-name">Descriptive</div>
+                <div class="pattern-marks">3 marks</div>
+            </div>
+            <div class="pattern-card">
+                <div class="pattern-letter">D</div>
+                <div class="pattern-name">Case-based</div>
+                <div class="pattern-marks">4 marks</div>
+            </div>
+            <div class="pattern-card">
+                <div class="pattern-letter">E</div>
+                <div class="pattern-name">Long</div>
+                <div class="pattern-marks">5 marks</div>
+            </div>
+        </div>
+    </section>
+
+    <main class="main">
+        <div class="form-wrapper">
+            <div class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Educational context</h2>
+                    <p class="section-subtitle">Tell us which board, class, and subject.</p>
+                </div>
+
+                <div class="field-group three-col">
+                    <div class="field">
+                        <label class="field-label">Board</label>
+                        <select class="field-select" id="boardSelect">
+                            <option value="CBSE" selected>CBSE</option>
+                            <option value="ICSE">ICSE</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Class</label>
+                        <select class="field-select" id="classSelect">
+                            <option value="6">Class 6</option>
+                            <option value="7">Class 7</option>
+                            <option value="8">Class 8</option>
+                            <option value="9">Class 9</option>
+                            <option value="10" selected>Class 10</option>
+                            <option value="11">Class 11</option>
+                            <option value="12">Class 12</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Subject</label>
+                        <select class="field-select" id="subjectSelect">
+                            <option value="">Select subject…</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field-group" style="margin-top: 20px;">
+                    <div class="field">
+                        <label class="field-label">Chapters (click to select multiple)</label>
+                        <div class="chapter-list" id="chapterList">
+                            <span class="chapter-pill-count">Select board, class & subject first.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Paper configuration</h2>
+                    <p class="section-subtitle">Set the exam format and total marks.</p>
+                </div>
+
+                <div class="field-group three-col">
+                    <div class="field">
+                        <label class="field-label">Total marks</label>
+                        <select class="field-select" id="marksSelect">
+                            <option value="40">40 marks</option>
+                            <option value="50">50 marks</option>
+                            <option value="70">70 marks</option>
+                            <option value="80" selected>80 marks (CBSE standard)</option>
+                            <option value="100">100 marks</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Duration</label>
+                        <select class="field-select" id="durationSelect">
+                            <option value="1 hour">1 hour</option>
+                            <option value="1.5 hours">1.5 hours</option>
+                            <option value="2 hours">2 hours</option>
+                            <option value="2.5 hours">2.5 hours</option>
+                            <option value="3 hours" selected>3 hours</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Language</label>
+                        <select class="field-select" id="languageSelect">
+                            <option value="English" selected>English</option>
+                            <option value="Hindi">हिन्दी (Hindi)</option>
+                            <option value="Hinglish">Hinglish (Mix)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <h2 class="section-title">School details <span class="section-optional">optional</span></h2>
+                    <p class="section-subtitle">Add school branding to the paper header.</p>
+                </div>
+
+                <div class="field-group two-col">
+                    <div class="field">
+                        <label class="field-label">School name</label>
+                        <input type="text" class="field-input" id="schoolInput" placeholder="e.g., DPS Delhi, Modern School">
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Exam title</label>
+                        <input type="text" class="field-input" id="examInput" placeholder="e.g., Annual Examination 2026" value="Annual Examination 2026">
+                    </div>
+                </div>
+
+                <div class="field-group" style="margin-top: 20px;">
+                    <div class="field">
+                        <label class="field-label">Additional notes for the AI (optional)</label>
+                        <textarea class="field-textarea" id="notesInput" placeholder="e.g., 'Focus more on numericals' or 'Include more diagrams' or 'Easier difficulty for average class'"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="generate-section">
+                <div class="generate-meta">
+                    Typically generates in 20–40 seconds
+                </div>
+                <button class="btn-primary" id="generateBtn">
+                    Generate exam paper
+                    <svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+                </button>
+            </div>
+
+            <div class="error" id="errorMessage"></div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div class="loading-text">Generating your exam paper</div>
+                <div class="loading-hint">Creating case-based questions with Indian context</div>
+            </div>
+        </div>
+
+        <div class="paper-display" id="paperDisplay"></div>
+    </main>
+
+    <footer class="footer">
+        <div>PaperGen · Part of EduGen Suite</div>
+        <div>Powered by <a href="https://ai.google.dev" target="_blank">Google Gemini</a></div>
+    </footer>
+
+    <script>
+        let generatedPaper = null;
+        const API_ENDPOINT = '/api/generate-paper';
+
+        // ============================================================
+        // CBSE & ICSE CHAPTER DATABASE (shared with LessonGen)
+        // ============================================================
+        const CHAPTER_DATA = {
+            'CBSE': {
+                '6': {
+                    'Science': ['Components of Food', 'Sorting Materials into Groups', 'Separation of Substances', 'Getting to Know Plants', 'Body Movements', 'The Living Organisms and Their Surroundings', 'Motion and Measurement of Distances', 'Light, Shadows and Reflections', 'Electricity and Circuits', 'Fun with Magnets', 'Air Around Us', 'Water'],
+                    'Mathematics': ['Knowing Our Numbers', 'Whole Numbers', 'Playing with Numbers', 'Basic Geometrical Ideas', 'Understanding Elementary Shapes', 'Integers', 'Fractions', 'Decimals', 'Data Handling', 'Mensuration', 'Algebra', 'Ratio and Proportion', 'Symmetry'],
+                    'Social Science': ['What, Where, How and When', 'On the Trail of the Earliest People', 'From Gathering to Growing Food', 'The Earth in the Solar System', 'Globe: Latitudes and Longitudes', 'Motions of the Earth', 'Maps', 'Understanding Diversity', 'What is Government'],
+                    'English': ['Who Did Patricks Homework', 'How the Dog Found Himself a New Master', 'Taros Reward', 'An Indian-American Woman in Space', 'A Different Kind of School']
+                },
+                '7': {
+                    'Science': ['Nutrition in Plants', 'Nutrition in Animals', 'Heat', 'Acids, Bases and Salts', 'Physical and Chemical Changes', 'Respiration in Organisms', 'Transportation in Animals and Plants', 'Reproduction in Plants', 'Motion and Time', 'Electric Current and Its Effects', 'Light', 'Forests: Our Lifeline'],
+                    'Mathematics': ['Integers', 'Fractions and Decimals', 'Data Handling', 'Simple Equations', 'Lines and Angles', 'The Triangle and its Properties', 'Comparing Quantities', 'Rational Numbers', 'Perimeter and Area', 'Algebraic Expressions', 'Exponents and Powers', 'Symmetry'],
+                    'Social Science': ['Tracing Changes Through a Thousand Years', 'New Kings and Kingdoms', 'The Delhi Sultans', 'Environment', 'Inside Our Earth', 'Our Changing Earth', 'Air', 'Water', 'On Equality'],
+                    'English': ['Three Questions', 'A Gift of Chappals', 'Gopal and the Hilsa Fish', 'The Ashes That Made Trees Bloom', 'Quality', 'Expert Detectives']
+                },
+                '8': {
+                    'Science': ['Crop Production and Management', 'Microorganisms: Friend and Foe', 'Coal and Petroleum', 'Combustion and Flame', 'Conservation of Plants and Animals', 'Reproduction in Animals', 'Reaching the Age of Adolescence', 'Force and Pressure', 'Friction', 'Sound', 'Chemical Effects of Electric Current', 'Some Natural Phenomena', 'Light'],
+                    'Mathematics': ['Rational Numbers', 'Linear Equations in One Variable', 'Understanding Quadrilaterals', 'Data Handling', 'Squares and Square Roots', 'Cubes and Cube Roots', 'Comparing Quantities', 'Algebraic Expressions and Identities', 'Mensuration', 'Exponents and Powers', 'Direct and Inverse Proportions', 'Factorisation', 'Introduction to Graphs'],
+                    'Social Science': ['How, When and Where', 'From Trade to Territory', 'Ruling the Countryside', 'When People Rebel', 'Resources', 'Land, Soil, Water, Natural Vegetation', 'Mineral and Power Resources', 'Agriculture', 'Industries', 'The Indian Constitution'],
+                    'English': ['The Best Christmas Present in the World', 'The Tsunami', 'Glimpses of the Past', 'Bepin Choudhurys Lapse of Memory', 'The Summit Within']
+                },
+                '9': {
+                    'Science': ['Matter in Our Surroundings', 'Is Matter Around Us Pure', 'Atoms and Molecules', 'Structure of the Atom', 'The Fundamental Unit of Life', 'Tissues', 'Motion', 'Force and Laws of Motion', 'Gravitation', 'Work and Energy', 'Sound', 'Improvement in Food Resources'],
+                    'Mathematics': ['Number Systems', 'Polynomials', 'Coordinate Geometry', 'Linear Equations in Two Variables', 'Introduction to Euclids Geometry', 'Lines and Angles', 'Triangles', 'Quadrilaterals', 'Circles', 'Herons Formula', 'Surface Areas and Volumes', 'Statistics'],
+                    'Social Science': ['The French Revolution', 'Socialism in Europe and the Russian Revolution', 'Nazism and the Rise of Hitler', 'India - Size and Location', 'Physical Features of India', 'Drainage', 'Climate', 'Natural Vegetation and Wildlife', 'Population', 'What is Democracy Why Democracy', 'Constitutional Design', 'Electoral Politics', 'Working of Institutions', 'Democratic Rights', 'The Story of Village Palampur', 'People as Resource', 'Poverty as a Challenge', 'Food Security in India'],
+                    'English': ['The Fun They Had', 'The Sound of Music', 'The Little Girl', 'A Truly Beautiful Mind', 'The Snake and the Mirror', 'My Childhood', 'Packing', 'Reach for the Top']
+                },
+                '10': {
+                    'Science': ['Chemical Reactions and Equations', 'Acids, Bases and Salts', 'Metals and Non-metals', 'Carbon and its Compounds', 'Life Processes', 'Control and Coordination', 'How do Organisms Reproduce', 'Heredity and Evolution', 'Light - Reflection and Refraction', 'The Human Eye and the Colourful World', 'Electricity', 'Magnetic Effects of Electric Current', 'Our Environment'],
+                    'Mathematics': ['Real Numbers', 'Polynomials', 'Pair of Linear Equations in Two Variables', 'Quadratic Equations', 'Arithmetic Progressions', 'Triangles', 'Coordinate Geometry', 'Introduction to Trigonometry', 'Some Applications of Trigonometry', 'Circles', 'Areas Related to Circles', 'Surface Areas and Volumes', 'Statistics', 'Probability'],
+                    'Social Science': ['The Rise of Nationalism in Europe', 'Nationalism in India', 'The Making of a Global World', 'Resources and Development', 'Forest and Wildlife Resources', 'Water Resources', 'Agriculture', 'Minerals and Energy Resources', 'Manufacturing Industries', 'Power Sharing', 'Federalism', 'Political Parties', 'Outcomes of Democracy', 'Development', 'Sectors of the Indian Economy', 'Money and Credit', 'Globalisation and the Indian Economy', 'Consumer Rights'],
+                    'English': ['A Letter to God', 'Nelson Mandela: Long Walk to Freedom', 'Two Stories about Flying', 'From the Diary of Anne Frank', 'Glimpses of India', 'Mijbil the Otter', 'Madam Rides the Bus', 'The Sermon at Benares', 'The Proposal']
+                },
+                '11': {
+                    'Physics': ['Units and Measurements', 'Motion in a Straight Line', 'Motion in a Plane', 'Laws of Motion', 'Work, Energy and Power', 'System of Particles and Rotational Motion', 'Gravitation', 'Mechanical Properties of Solids', 'Mechanical Properties of Fluids', 'Thermal Properties of Matter', 'Thermodynamics', 'Kinetic Theory', 'Oscillations', 'Waves'],
+                    'Chemistry': ['Some Basic Concepts of Chemistry', 'Structure of Atom', 'Classification of Elements and Periodicity', 'Chemical Bonding and Molecular Structure', 'Thermodynamics', 'Equilibrium', 'Redox Reactions', 'Organic Chemistry', 'Hydrocarbons'],
+                    'Biology': ['The Living World', 'Biological Classification', 'Plant Kingdom', 'Animal Kingdom', 'Morphology of Flowering Plants', 'Anatomy of Flowering Plants', 'Cell: The Unit of Life', 'Biomolecules', 'Cell Cycle and Cell Division', 'Photosynthesis in Higher Plants', 'Respiration in Plants', 'Plant Growth and Development'],
+                    'Mathematics': ['Sets', 'Relations and Functions', 'Trigonometric Functions', 'Complex Numbers and Quadratic Equations', 'Linear Inequalities', 'Permutations and Combinations', 'Binomial Theorem', 'Sequences and Series', 'Straight Lines', 'Conic Sections', 'Introduction to Three Dimensional Geometry', 'Limits and Derivatives', 'Statistics', 'Probability'],
+                    'English': ['The Portrait of a Lady', 'Were Not Afraid to Die', 'Discovering Tut', 'Landscape of the Soul', 'The Ailing Planet']
+                },
+                '12': {
+                    'Physics': ['Electric Charges and Fields', 'Electrostatic Potential and Capacitance', 'Current Electricity', 'Moving Charges and Magnetism', 'Magnetism and Matter', 'Electromagnetic Induction', 'Alternating Current', 'Electromagnetic Waves', 'Ray Optics and Optical Instruments', 'Wave Optics', 'Dual Nature of Radiation and Matter', 'Atoms', 'Nuclei', 'Semiconductor Electronics'],
+                    'Chemistry': ['Solutions', 'Electrochemistry', 'Chemical Kinetics', 'The d- and f-Block Elements', 'Coordination Compounds', 'Haloalkanes and Haloarenes', 'Alcohols, Phenols and Ethers', 'Aldehydes, Ketones and Carboxylic Acids', 'Amines', 'Biomolecules'],
+                    'Biology': ['Sexual Reproduction in Flowering Plants', 'Human Reproduction', 'Reproductive Health', 'Principles of Inheritance and Variation', 'Molecular Basis of Inheritance', 'Evolution', 'Human Health and Disease', 'Microbes in Human Welfare', 'Biotechnology: Principles and Processes', 'Biotechnology and its Applications', 'Organisms and Populations', 'Ecosystem', 'Biodiversity and Conservation'],
+                    'Mathematics': ['Relations and Functions', 'Inverse Trigonometric Functions', 'Matrices', 'Determinants', 'Continuity and Differentiability', 'Application of Derivatives', 'Integrals', 'Application of Integrals', 'Differential Equations', 'Vector Algebra', 'Three Dimensional Geometry', 'Linear Programming', 'Probability'],
+                    'Accountancy': ['Accounting for Partnership: Basic Concepts', 'Reconstitution of Partnership', 'Dissolution of Partnership Firm', 'Accounting for Share Capital', 'Accounting for Debentures', 'Financial Statements of a Company', 'Analysis of Financial Statements', 'Cash Flow Statement'],
+                    'Business Studies': ['Nature and Significance of Management', 'Principles of Management', 'Business Environment', 'Planning', 'Organising', 'Staffing', 'Directing', 'Controlling', 'Financial Management', 'Financial Markets', 'Marketing Management', 'Consumer Protection'],
+                    'Economics': ['Introduction', 'Theory of Consumer Behaviour', 'Production and Costs', 'Theory of the Firm Under Perfect Competition', 'Market Equilibrium', 'Non-Competitive Markets', 'National Income Accounting', 'Money and Banking', 'Income Determination', 'Government: Budget and the Economy', 'Open Economy Macroeconomics'],
+                    'English': ['The Last Lesson', 'Lost Spring', 'Deep Water', 'The Rattrap', 'Indigo', 'Poets and Pancakes', 'The Interview', 'Going Places']
+                }
+            },
+            'ICSE': {
+                '9': {
+                    'Physics': ['Measurement and Experimentation', 'Motion in One Dimension', 'Laws of Motion', 'Pressure in Fluids', 'Upthrust in Fluids', 'Heat and Energy', 'Reflection of Light', 'Sound Waves', 'Current Electricity', 'Magnetism'],
+                    'Chemistry': ['Language of Chemistry', 'Chemical Changes and Reactions', 'Water', 'Atomic Structure and Chemical Bonding', 'The Periodic Table', 'Study of Hydrogen', 'Study of Gas Laws', 'Atmospheric Pollution'],
+                    'Biology': ['Introducing Biology', 'Cell: The Unit of Life', 'Tissues', 'Flower', 'Pollination and Fertilization', 'Seeds', 'Respiration in Plants', 'Five Kingdom Classification', 'Nutrition', 'Skeleton', 'Skin', 'Sense Organs'],
+                    'Mathematics': ['Rational and Irrational Numbers', 'Compound Interest', 'Expansions', 'Factorisation', 'Simultaneous Linear Equations', 'Indices', 'Logarithms', 'Triangles', 'Pythagoras Theorem', 'Circle', 'Statistics', 'Area and Perimeter', 'Trigonometric Ratios', 'Coordinate Geometry'],
+                    'History & Civics': ['Harappan Civilization', 'Vedic Period', 'Jainism and Buddhism', 'Mauryan Empire', 'Gupta Empire', 'Sultanate Period', 'Mughal Empire', 'French Revolution', 'Industrial Revolution', 'Our Constitution', 'Elections', 'Local Self-Government'],
+                    'Geography': ['Our World', 'Structure of the Earth', 'Landforms', 'Hydrosphere', 'Atmosphere', 'Pollution', 'Natural Regions of the World'],
+                    'English': ['Treasure Trove Poems', 'Treasure Trove Stories', 'Grammar', 'Composition']
+                },
+                '10': {
+                    'Physics': ['Force', 'Work, Energy and Power', 'Machines', 'Refraction of Light at Plane Surfaces', 'Refraction through a Lens', 'Spectrum', 'Sound', 'Current Electricity', 'Electrical Power and Household Circuits', 'Electromagnetism', 'Calorimetry', 'Radioactivity'],
+                    'Chemistry': ['Periodic Table, Periodic Properties', 'Chemical Bonding', 'Study of Acids, Bases and Salts', 'Analytical Chemistry', 'Mole Concept and Stoichiometry', 'Electrolysis', 'Metallurgy', 'Study of Compounds', 'Organic Chemistry'],
+                    'Biology': ['Cell Cycle and Cell Division', 'Genetics', 'Absorption by Roots', 'Transpiration', 'Photosynthesis', 'Chemical Coordination in Plants', 'Circulatory System', 'Excretory System', 'Nervous System', 'Sense Organs', 'Endocrine System', 'Reproductive System', 'Pollution'],
+                    'Mathematics': ['GST', 'Banking', 'Shares and Dividends', 'Linear Inequations', 'Quadratic Equations', 'Ratio and Proportion', 'Matrices', 'Arithmetic Progression', 'Geometric Progression', 'Reflection', 'Section and Mid-Point Formula', 'Equation of a Line', 'Similarity', 'Circles', 'Mensuration', 'Trigonometric Identities', 'Heights and Distances', 'Statistics', 'Probability'],
+                    'History & Civics': ['Union Legislature', 'Union Executive', 'The Judiciary', 'First War of Independence 1857', 'Growth of Nationalism', 'First Phase of Indian National Movement', 'Mahatma Gandhi and the National Movement', 'Independence and Partition', 'First World War', 'Russian Revolution', 'Second World War', 'United Nations'],
+                    'Geography': ['India: Location, Extent', 'Climate', 'Soil Resources', 'Natural Vegetation', 'Water Resources', 'Mineral Resources', 'Agriculture', 'Manufacturing Industries', 'Transport'],
+                    'English': ['Treasure Trove', 'Merchant of Venice', 'Grammar', 'Composition']
+                },
+                '11': {
+                    'Physics': ['Units and Measurements', 'Dynamics', 'Motion in Fluids', 'Heat and Thermodynamics', 'Oscillations', 'Wave Motion', 'Sound', 'Electrostatics'],
+                    'Chemistry': ['Some Basic Concepts', 'Structure of Atom', 'Periodic Table', 'Chemical Bonding', 'States of Matter', 'Thermodynamics', 'Equilibrium', 'Redox Reactions', 'Organic Chemistry', 'Hydrocarbons'],
+                    'Biology': ['Diversity of Life', 'Plant and Animal Kingdom', 'Plant Morphology', 'Cell Biology', 'Plant Physiology', 'Human Anatomy and Physiology'],
+                    'Mathematics': ['Sets and Functions', 'Trigonometry', 'Complex Numbers', 'Quadratic Equations', 'Sequences and Series', 'Permutations and Combinations', 'Binomial Theorem', 'Coordinate Geometry', 'Conic Sections', 'Calculus', 'Statistics', 'Probability']
+                },
+                '12': {
+                    'Physics': ['Electrostatics', 'Current Electricity', 'Magnetic Effects', 'Electromagnetic Induction and AC', 'Electromagnetic Waves', 'Optics', 'Modern Physics', 'Atoms and Nuclei', 'Electronic Devices'],
+                    'Chemistry': ['Solid State', 'Solutions', 'Electrochemistry', 'Chemical Kinetics', 'p-Block Elements', 'd-Block and f-Block Elements', 'Coordination Compounds', 'Haloalkanes', 'Alcohols, Phenols and Ethers', 'Aldehydes and Ketones', 'Biomolecules'],
+                    'Biology': ['Reproduction', 'Genetics and Evolution', 'Biology in Human Welfare', 'Biotechnology', 'Ecology and Environment'],
+                    'Mathematics': ['Relations and Functions', 'Inverse Trigonometric Functions', 'Matrices and Determinants', 'Continuity and Differentiability', 'Application of Derivatives', 'Integrals', 'Differential Equations', 'Vectors', 'Three-Dimensional Geometry', 'Probability', 'Linear Programming']
+                }
+            }
+        };
+
+        const boardSelect = document.getElementById('boardSelect');
+        const classSelect = document.getElementById('classSelect');
+        const subjectSelect = document.getElementById('subjectSelect');
+        const chapterList = document.getElementById('chapterList');
+        let selectedChapters = new Set();
+
+        function updateSubjects() {
+            const board = boardSelect.value;
+            const classVal = classSelect.value;
+            subjectSelect.innerHTML = '<option value="">Select subject…</option>';
+            chapterList.innerHTML = '<span class="chapter-pill-count">Select subject first.</span>';
+            selectedChapters.clear();
+
+            if (CHAPTER_DATA[board] && CHAPTER_DATA[board][classVal]) {
+                const subjects = Object.keys(CHAPTER_DATA[board][classVal]);
+                subjects.forEach(subject => {
+                    const opt = document.createElement('option');
+                    opt.value = subject;
+                    opt.textContent = subject;
+                    subjectSelect.appendChild(opt);
+                });
+            }
+        }
+
+        function updateChapters() {
+            const board = boardSelect.value;
+            const classVal = classSelect.value;
+            const subject = subjectSelect.value;
+            chapterList.innerHTML = '';
+            selectedChapters.clear();
+
+            if (!subject || !CHAPTER_DATA[board] || !CHAPTER_DATA[board][classVal] || !CHAPTER_DATA[board][classVal][subject]) {
+                chapterList.innerHTML = '<span class="chapter-pill-count">Select subject first.</span>';
+                return;
+            }
+
+            const chapters = CHAPTER_DATA[board][classVal][subject];
+            chapters.forEach(chapter => {
+                const pill = document.createElement('span');
+                pill.className = 'chapter-pill';
+                pill.textContent = chapter;
+                pill.addEventListener('click', () => {
+                    if (selectedChapters.has(chapter)) {
+                        selectedChapters.delete(chapter);
+                        pill.classList.remove('selected');
+                    } else {
+                        selectedChapters.add(chapter);
+                        pill.classList.add('selected');
+                    }
+                });
+                chapterList.appendChild(pill);
+            });
+        }
+
+        boardSelect.addEventListener('change', updateSubjects);
+        classSelect.addEventListener('change', updateSubjects);
+        subjectSelect.addEventListener('change', updateChapters);
+        updateSubjects();
+
+        document.getElementById('generateBtn').addEventListener('click', generatePaper);
+
+        async function generatePaper() {
+            const errorMessage = document.getElementById('errorMessage');
+            const loading = document.getElementById('loading');
+            const generateBtn = document.getElementById('generateBtn');
+            const paperDisplay = document.getElementById('paperDisplay');
+            errorMessage.classList.remove('active');
+
+            const board = boardSelect.value;
+            const classLevel = classSelect.value;
+            const subject = subjectSelect.value;
+            const chapters = Array.from(selectedChapters);
+            const totalMarks = document.getElementById('marksSelect').value;
+            const duration = document.getElementById('durationSelect').value;
+            const language = document.getElementById('languageSelect').value;
+            const schoolName = document.getElementById('schoolInput').value.trim();
+            const examTitle = document.getElementById('examInput').value.trim();
+            const teacherNotes = document.getElementById('notesInput').value.trim();
+
+            if (!subject) { showError('Please select a subject.'); return; }
+            if (chapters.length === 0) { showError('Please select at least one chapter.'); return; }
+
+            loading.classList.add('active');
+            generateBtn.disabled = true;
+            paperDisplay.classList.remove('active');
+
+            try {
+                const response = await fetch(API_ENDPOINT, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        board, classLevel, subject, chapters,
+                        totalMarks, duration, schoolName, examTitle,
+                        language, teacherNotes
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(errorData.error || `Request failed: ${response.status}`);
+                }
+
+                const paper = await response.json();
+                generatedPaper = paper;
+                displayPaper(paper);
+                paperDisplay.classList.add('active');
+                paperDisplay.scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                loading.classList.remove('active');
+                generateBtn.disabled = false;
+            }
+        }
+
+        function showError(msg) {
+            const errorMessage = document.getElementById('errorMessage');
+            errorMessage.textContent = msg;
+            errorMessage.classList.add('active');
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function displayPaper(paper) {
+            const display = document.getElementById('paperDisplay');
+            const h = paper.header || {};
+
+            let instructionsHTML = '';
+            if (paper.generalInstructions && paper.generalInstructions.length) {
+                instructionsHTML = `
+                    <div class="paper-instructions">
+                        <div class="paper-instructions-title">General Instructions</div>
+                        <ol>
+                            ${paper.generalInstructions.map(i => `<li>${escapeHTML(i)}</li>`).join('')}
+                        </ol>
+                    </div>
+                `;
+            }
+
+            let sectionsHTML = '';
+            if (paper.sections) {
+                paper.sections.forEach(section => {
+                    let questionsHTML = '';
+                    (section.questions || []).forEach(q => {
+                        if (q.type === 'Case-Based') {
+                            let subQsHTML = '';
+                            (q.subQuestions || []).forEach(sq => {
+                                subQsHTML += `
+                                    <div class="paper-sub-question">
+                                        <div>
+                                            <span class="paper-sub-label">${escapeHTML(sq.label)}</span>
+                                            ${escapeHTML(sq.text)}
+                                        </div>
+                                        <div class="paper-question-marks">(${sq.marks})</div>
+                                    </div>
+                                `;
+                            });
+                            questionsHTML += `
+                                <div class="paper-question">
+                                    <div class="paper-question-header">
+                                        <div class="paper-question-text">
+                                            <strong>Q${q.number}.</strong> Read the following passage carefully and answer the questions that follow:
+                                        </div>
+                                        <div class="paper-question-marks">(${q.marks})</div>
+                                    </div>
+                                    <div class="paper-case-passage">${escapeHTML(q.passage)}</div>
+                                    <div class="paper-sub-questions">${subQsHTML}</div>
+                                </div>
+                            `;
+                        } else {
+                            let optionsHTML = '';
+                            if (q.options && q.options.length) {
+                                optionsHTML = '<div class="paper-options">' + 
+                                    q.options.map(o => `<div>${escapeHTML(o)}</div>`).join('') +
+                                    '</div>';
+                            }
+                            let choiceHTML = '';
+                            if (q.hasChoice && q.alternative) {
+                                choiceHTML = `
+                                    <div class="paper-or">OR</div>
+                                    <div class="paper-question-text">${escapeHTML(q.alternative)}</div>
+                                `;
+                            }
+                            questionsHTML += `
+                                <div class="paper-question">
+                                    <div class="paper-question-header">
+                                        <div class="paper-question-text">
+                                            <strong>Q${q.number}.</strong> ${escapeHTML(q.text)}
+                                        </div>
+                                        <div class="paper-question-marks">(${q.marks})</div>
+                                    </div>
+                                    ${optionsHTML}
+                                    ${choiceHTML}
+                                </div>
+                            `;
+                        }
+                    });
+
+                    sectionsHTML += `
+                        <div class="paper-section">
+                            <div class="paper-section-header">
+                                <div class="paper-section-title">${escapeHTML(section.title)} [${section.marks} marks]</div>
+                                <div class="paper-section-instruction">${escapeHTML(section.instruction || '')}</div>
+                            </div>
+                            ${questionsHTML}
+                        </div>
+                    `;
+                });
+            }
+
+            // Generate answer key
+            let answerKeyHTML = '';
+            if (paper.sections) {
+                paper.sections.forEach(section => {
+                    (section.questions || []).forEach(q => {
+                        if (q.type === 'Case-Based') {
+                            let subHTML = '';
+                            (q.subQuestions || []).forEach(sq => {
+                                subHTML += `<div style="margin-left: 20px; margin-top: 4px; font-size: 13px;">${escapeHTML(sq.label)} ${escapeHTML(sq.expectedAnswer || '—')}</div>`;
+                            });
+                            answerKeyHTML += `
+                                <div class="answer-item">
+                                    <span class="answer-num">Q${q.number}.</span>
+                                    <span class="answer-text"><em>Case-based question</em></span>
+                                    ${subHTML}
+                                </div>
+                            `;
+                        } else {
+                            answerKeyHTML += `
+                                <div class="answer-item">
+                                    <span class="answer-num">Q${q.number}.</span>
+                                    <span class="answer-text">${escapeHTML(q.correctAnswer || q.expectedAnswer || '—')}</span>
+                                </div>
+                            `;
+                        }
+                    });
+                });
+            }
+
+            display.innerHTML = `
+                <div class="paper-toolbar">
+                    <div class="paper-toolbar-left">
+                        <button class="toggle-btn" id="toggleAnswerKey">Show Answer Key</button>
+                    </div>
+                    <div class="export-bar">
+                        <button class="btn-secondary" id="exportPrint">
+                            <svg viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h8v3H4z M4 11h8v3H4z M2 6h12v5H2z"/></svg>
+                            Print / PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="paper-document" id="paperDocument">
+                    <div class="paper-header">
+                        ${h.schoolName ? `<div class="paper-school">${escapeHTML(h.schoolName)}</div>` : ''}
+                        <div class="paper-exam-title">${escapeHTML(h.examTitle || 'Examination')}</div>
+                        <div class="paper-meta-row">
+                            <div class="paper-meta-left">
+                                <div>Subject: ${escapeHTML(h.subject || '')}</div>
+                                <div>Class: ${escapeHTML(h.class || '')}</div>
+                            </div>
+                            <div class="paper-meta-right">
+                                <div>Time: ${escapeHTML(h.duration || '3 hours')}</div>
+                                <div>Maximum Marks: ${escapeHTML(h.maxMarks || '80')}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${instructionsHTML}
+                    ${sectionsHTML}
+
+                    <div class="paper-end">*** END OF PAPER ***</div>
+                </div>
+
+                <div class="answer-key" id="answerKey">
+                    <div class="answer-key-header">
+                        <div class="answer-key-title">Answer Key</div>
+                        <div class="answer-key-subtitle">${escapeHTML(h.examTitle || '')} · Class ${escapeHTML(h.class || '')} · ${escapeHTML(h.subject || '')}</div>
+                    </div>
+                    ${answerKeyHTML}
+                </div>
+            `;
+
+            document.getElementById('exportPrint').addEventListener('click', () => {
+                window.print();
+            });
+
+            const toggleBtn = document.getElementById('toggleAnswerKey');
+            const answerKeyEl = document.getElementById('answerKey');
+            toggleBtn.addEventListener('click', () => {
+                if (answerKeyEl.classList.contains('visible')) {
+                    answerKeyEl.classList.remove('visible');
+                    toggleBtn.textContent = 'Show Answer Key';
+                    toggleBtn.classList.remove('active');
+                } else {
+                    answerKeyEl.classList.add('visible');
+                    toggleBtn.textContent = 'Hide Answer Key';
+                    toggleBtn.classList.add('active');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

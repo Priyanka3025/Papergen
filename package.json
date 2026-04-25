@@ -1,0 +1,9 @@
+{
+  "name": "papergen",
+  "version": "1.0.0",
+  "description": "AI-powered CBSE/ICSE board pattern question paper generator for educators",
+  "main": "index.html",
+  "engines": {
+    "node": "22.x"
+  }
+}
